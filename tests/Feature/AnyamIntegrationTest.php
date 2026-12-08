@@ -16,6 +16,32 @@ class AnyamIntegrationTest extends TestCase
         $this->get(route('feed'))->assertRedirect(route('anyam.sso.redirect'));
     }
 
+    public function test_proxy_prefix_is_included_in_sign_in_links(): void
+    {
+        $this->withHeaders(['X-Forwarded-Prefix' => '/social'])
+            ->get('http://dev.anyam.localhost/')
+            ->assertOk()
+            ->assertSee('href="http://dev.anyam.localhost/social/auth/anyam/redirect"', false);
+    }
+
+    public function test_proxy_prefix_is_included_in_the_sso_callback_url(): void
+    {
+        config(['anyam.redirect_uri' => null, 'anyam.auth_url' => 'https://anyam.test']);
+
+        $response = $this->withHeaders(['X-Forwarded-Prefix' => '/social'])
+            ->get('http://dev.anyam.localhost/auth/anyam/redirect');
+
+        parse_str((string) parse_url($response->headers->get('Location'), PHP_URL_QUERY), $query);
+        $this->assertSame('http://dev.anyam.localhost/social/auth/anyam/callback', $query['redirect_uri']);
+    }
+
+    public function test_proxy_prefix_is_included_in_the_guest_feed_redirect(): void
+    {
+        $this->withHeaders(['X-Forwarded-Prefix' => '/social'])
+            ->get('http://dev.anyam.localhost/feed')
+            ->assertRedirect('http://dev.anyam.localhost/social/auth/anyam/redirect');
+    }
+
     public function test_legacy_local_session_does_not_authenticate_with_anyam(): void
     {
         $this->actingAs(User::factory()->create())->get(route('home'))->assertSee('Log in with Anyam');

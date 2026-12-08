@@ -33,7 +33,9 @@ by Anyam.
 
 The Dockerfile builds the app for Anyam using the `anyam/laravel-base:8.5`
 image. Configure persistent storage for profile photos when deploying, and
-apply the database migrations to the target database.
+apply the database migrations to the target database. The application trusts
+forwarded headers for URL generation, so expose it only through a trusted
+proxy that replaces client-supplied forwarding headers.
 
 ## Tests
 
