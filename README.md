@@ -23,6 +23,10 @@ Open the local URL printed by `php artisan serve`. The application uses the
 database configured in `.env`. Configure a mail transport in `.env` to deliver
 password reset links.
 
+The Dockerfile builds the app for Anyam using the `anyam/laravel-base:8.5`
+image. Configure persistent storage for profile photos when deploying, and
+apply the database migrations to the target database.
+
 ## Tests
 
 ```sh
