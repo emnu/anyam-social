@@ -1,0 +1,16 @@
+{
+  "$schema": "https://anyam.local/schemas/platform.schema.json",
+  "app": "social",
+  "name": "Social",
+  "runtime": "laravel",
+  "health_check": "/up",
+  "permissions": [],
+  "menus": [
+    {
+      "label": "Social Feed",
+      "route": "/"
+    }
+  ],
+  "required_config_keys": [],
+  "timers": []
+}
