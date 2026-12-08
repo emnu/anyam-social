@@ -54,7 +54,7 @@
             <nav class="nav">
                 @if (app(\Anyam\Sdk\AnyamManager::class)->check() && auth()->check())
                     <a href="{{ route('feed') }}">Feed</a>
-                    <a href="{{ route('users.show', auth()->user()) }}">Profile</a>
+                    <a href="{{ route('users.show', $socialProfile) }}">Profile</a>
                     <form method="POST" action="{{ route('anyam.sso.logout') }}">
                         @csrf
                         <button class="secondary" type="submit">Log out</button>

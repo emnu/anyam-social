@@ -10,12 +10,12 @@ class Post extends Model
 {
     public function user()
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(SocialProfile::class, 'user_id');
     }
 
     public function likes()
     {
-        return $this->belongsToMany(User::class, 'post_likes')->withTimestamps();
+        return $this->belongsToMany(SocialProfile::class, 'post_likes', 'post_id', 'user_id')->withTimestamps();
     }
 
     public function comments()

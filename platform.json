@@ -4,11 +4,36 @@
   "name": "Social",
   "runtime": "laravel",
   "health_check": "/up",
-  "permissions": [],
+  "permissions": [
+    "social.view",
+    "social.manage",
+    "social.admin"
+  ],
+  "groups": [
+    {
+      "slug": "social-viewer",
+      "name": "Viewer",
+      "description": "View the social feed and profiles",
+      "permissions": ["social.view"]
+    },
+    {
+      "slug": "social-member",
+      "name": "Member",
+      "description": "View and participate in the social community",
+      "permissions": ["social.view", "social.manage"]
+    },
+    {
+      "slug": "social-admin",
+      "name": "Admin",
+      "description": "Administer the social application",
+      "permissions": ["social.view", "social.manage", "social.admin"]
+    }
+  ],
   "menus": [
     {
       "label": "Social Feed",
-      "route": "/"
+      "route": "/",
+      "permission": "social.view"
     }
   ],
   "required_config_keys": [],

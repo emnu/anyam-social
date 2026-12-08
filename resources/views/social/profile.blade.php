@@ -16,7 +16,7 @@
                     <p class="muted" style="margin:4px 0">{{ $user->followers_count }} followers · {{ $user->following_count }} following</p>
                 </div>
             </div>
-            @if (auth()->id() !== $user->id)
+            @if ($socialProfile->id !== $user->id && auth()->user()->can('social.manage'))
                 @if ($isFollowing)
                     <form method="POST" action="{{ route('users.unfollow', $user) }}">
                         @csrf
@@ -34,7 +34,7 @@
         @if ($user->bio)
             <p style="white-space:pre-wrap">{{ $user->bio }}</p>
         @endif
-        @if (auth()->id() !== $user->id)
+        @if ($socialProfile->id !== $user->id && auth()->user()->can('social.manage'))
             <details>
                 <summary>Report this account</summary>
                 <form method="POST" action="{{ route('users.report', $user) }}">
@@ -46,7 +46,7 @@
         @endif
     </section>
 
-    @if (auth()->id() === $user->id)
+    @if ($socialProfile->id === $user->id && auth()->user()->can('social.manage'))
         <section class="card">
             <h2>Edit your profile</h2>
             @if ($errors->any())

@@ -9,6 +9,7 @@
         @if ($errors->any())
             <ul class="errors">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
         @endif
+        @can('social.manage')
         <form method="POST" action="{{ route('posts.store') }}">
             @csrf
             <div class="field">
@@ -17,6 +18,7 @@
             </div>
             <button type="submit">Share post</button>
         </form>
+        @endcan
     </section>
 
     @forelse ($posts as $post)

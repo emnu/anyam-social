@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use Anyam\Sdk\AnyamManager;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -19,6 +21,6 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        Auth::viaRequest('anyam', fn () => app(AnyamManager::class)->user());
     }
 }

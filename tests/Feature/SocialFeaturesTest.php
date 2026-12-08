@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Comment;
 use App\Models\Post;
-use App\Models\User;
+use App\Models\SocialProfile;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -18,7 +18,7 @@ class SocialFeaturesTest extends TestCase
     {
         $this->get(route('home'))->assertOk()->assertSee('Good things grow together.');
 
-        $member = User::factory()->create();
+        $member = SocialProfile::factory()->create();
         $this->signInWithAnyam($member);
 
         $this->get(route('feed'))->assertOk()->assertSee('Your community feed');
@@ -27,8 +27,8 @@ class SocialFeaturesTest extends TestCase
 
     public function test_users_can_post_follow_like_comment_and_report(): void
     {
-        $member = User::factory()->create();
-        $author = User::factory()->create();
+        $member = SocialProfile::factory()->create();
+        $author = SocialProfile::factory()->create();
         $post = Post::create(['user_id' => $author->id, 'body' => 'A first post']);
 
         $this->signInWithAnyam($member);
@@ -51,8 +51,8 @@ class SocialFeaturesTest extends TestCase
 
     public function test_users_cannot_delete_other_members_content_or_follow_themselves(): void
     {
-        $member = User::factory()->create();
-        $author = User::factory()->create();
+        $member = SocialProfile::factory()->create();
+        $author = SocialProfile::factory()->create();
         $post = Post::create(['user_id' => $author->id, 'body' => 'Not your post']);
         $comment = Comment::create([
             'post_id' => $post->id,
@@ -69,7 +69,7 @@ class SocialFeaturesTest extends TestCase
     public function test_members_can_update_their_profile_and_photo(): void
     {
         Storage::fake('public');
-        $member = User::factory()->create();
+        $member = SocialProfile::factory()->create();
 
         $this->signInWithAnyam($member);
         $response = $this->put(route('profile.update'), [
@@ -85,14 +85,14 @@ class SocialFeaturesTest extends TestCase
         Storage::disk('public')->assertExists($member->avatar_path);
     }
 
-    private function signInWithAnyam(User $user): void
+    private function signInWithAnyam(SocialProfile $user): void
     {
-        $user->update(['anyam_id' => 'anyam-user-'.$user->id]);
         $this->withSession(['anyam.sso.user' => [
             'id' => $user->anyam_id,
             'name' => $user->name,
-            'email' => $user->email,
+            'email' => 'member@example.com',
             'status' => 'active',
+            'permissions' => ['social.view', 'social.manage'],
         ]]);
     }
 }

@@ -2,14 +2,54 @@
 
 namespace Tests\Feature;
 
-use App\Models\User;
+use App\Models\SocialProfile;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class AnyamIntegrationTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_local_authentication_tables_are_removed(): void
+    {
+        $this->assertFalse(Schema::hasTable('users'));
+        $this->assertFalse(Schema::hasTable('password_reset_tokens'));
+    }
+
+    public function test_anyam_user_without_view_permission_cannot_access_feed(): void
+    {
+        $this->withSession(['anyam.sso.user' => [
+            'id' => 'no-access',
+            'name' => 'No Access',
+            'email' => 'no-access@example.com',
+            'permissions' => [],
+        ]])->get(route('feed'))->assertForbidden();
+    }
+
+    public function test_viewer_can_read_but_cannot_manage_posts(): void
+    {
+        $author = SocialProfile::factory()->create();
+        $post = $author->posts()->create(['body' => 'Visible to viewers']);
+        $this->withSession(['anyam.sso.user' => [
+            'id' => 'viewer',
+            'name' => 'Viewer',
+            'email' => 'viewer@example.com',
+            'permissions' => ['social.view'],
+        ]]);
+
+        $this->get(route('feed'))->assertOk()
+            ->assertSee('Visible to viewers')
+            ->assertDontSee('Share post')
+            ->assertDontSee('Write a comment')
+            ->assertDontSee('Report');
+        $this->post(route('posts.store'), ['body' => 'Not allowed'])->assertForbidden();
+        $this->post(route('posts.like', $post))->assertForbidden();
+        $this->post(route('users.follow', $author))->assertForbidden();
+        $this->assertDatabaseCount('posts', 1);
+        $this->assertDatabaseCount('post_likes', 0);
+    }
 
     public function test_guests_are_redirected_to_anyam_sso(): void
     {
@@ -44,7 +84,7 @@ class AnyamIntegrationTest extends TestCase
 
     public function test_legacy_local_session_does_not_authenticate_with_anyam(): void
     {
-        $this->actingAs(User::factory()->create())->get(route('home'))->assertSee('Log in with Anyam');
+        $this->get(route('home'))->assertSee('Log in with Anyam');
         $this->get(route('feed'))->assertRedirect(route('anyam.sso.redirect'));
     }
 
@@ -55,12 +95,13 @@ class AnyamIntegrationTest extends TestCase
             'name' => 'Anyam Member',
             'email' => 'member@example.com',
             'status' => 'active',
+            'permissions' => ['social.view', 'social.manage'],
         ]])->post(route('posts.store'), ['body' => 'Hello from Anyam'])
             ->assertRedirect(route('feed'));
 
-        $this->assertDatabaseHas('users', ['anyam_id' => 'anyam-user-1', 'email' => 'member@example.com']);
+        $this->assertDatabaseHas('social_profiles', ['anyam_id' => 'anyam-user-1']);
         $this->assertDatabaseHas('posts', [
-            'user_id' => User::where('anyam_id', 'anyam-user-1')->firstOrFail()->id,
+            'user_id' => SocialProfile::where('anyam_id', 'anyam-user-1')->firstOrFail()->id,
             'body' => 'Hello from Anyam',
         ]);
     }
@@ -79,6 +120,7 @@ class AnyamIntegrationTest extends TestCase
                 'name' => 'OAuth Member',
                 'email' => 'oauth@example.com',
                 'status' => 'active',
+                'permissions' => ['social.view', 'social.manage'],
             ]),
         ]);
 
@@ -89,37 +131,24 @@ class AnyamIntegrationTest extends TestCase
             ->assertRedirect(route('feed'));
 
         $this->get(route('feed'))->assertOk()->assertSee('Your community feed');
-        $this->assertDatabaseHas('users', ['anyam_id' => 'anyam-oauth-user']);
-    }
-
-    public function test_existing_local_account_is_not_automatically_linked_by_email(): void
-    {
-        User::factory()->create(['email' => 'member@example.com']);
-
-        $this->withSession(['anyam.sso.user' => [
-            'id' => 'anyam-user-2',
-            'name' => 'Anyam Member',
-            'email' => 'member@example.com',
-            'status' => 'active',
-        ]])->get(route('feed'))->assertStatus(409);
-
-        $this->assertDatabaseMissing('users', ['anyam_id' => 'anyam-user-2']);
+        $this->assertDatabaseHas('social_profiles', ['anyam_id' => 'anyam-oauth-user']);
     }
 
     public function test_an_existing_social_profile_is_found_by_anyam_id(): void
     {
-        $member = User::factory()->create(['anyam_id' => 'anyam-user-3']);
+        $member = SocialProfile::factory()->create(['anyam_id' => 'anyam-user-3']);
 
         $this->withSession(['anyam.sso.user' => [
             'id' => 'anyam-user-3',
             'name' => 'Updated Anyam Name',
             'email' => 'new-email@example.com',
             'status' => 'active',
+            'permissions' => ['social.view', 'social.manage'],
         ]])->post(route('posts.store'), ['body' => 'A post from an existing profile'])
             ->assertRedirect(route('feed'));
 
         $this->assertDatabaseHas('posts', ['user_id' => $member->id, 'body' => 'A post from an existing profile']);
-        $this->assertDatabaseCount('users', 1);
+        $this->assertDatabaseCount('social_profiles', 1);
     }
 
     public function test_inactive_anyam_users_cannot_access_the_feed(): void
@@ -129,16 +158,18 @@ class AnyamIntegrationTest extends TestCase
             'name' => 'Inactive Member',
             'email' => 'inactive@example.com',
             'status' => 'inactive',
+            'permissions' => ['social.view'],
         ]])->get(route('feed'))->assertForbidden();
     }
 
-    public function test_anyam_user_without_an_email_cannot_create_a_profile(): void
+    public function test_anyam_user_without_a_name_cannot_create_a_profile(): void
     {
         $this->withSession(['anyam.sso.user' => [
             'id' => 'anyam-user-6',
-            'name' => 'Anyam Member',
+            'name' => '',
             'email' => '',
             'status' => 'active',
+            'permissions' => ['social.view'],
         ]])->get(route('feed'))->assertUnprocessable();
     }
 

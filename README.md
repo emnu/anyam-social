@@ -25,11 +25,17 @@ database configured in `.env`. Configure the SDK's `ANYAM_URL`,
 `ANYAM_CLIENT_SECRET`, `ANYAM_REDIRECT_URI`, `ANYAM_ENV` and
 `ANYAM_SIGNING_SECRET` as provided by the Anyam environment.
 
-Social profiles are linked to stable Anyam user IDs, not email addresses.
-Existing local accounts are not automatically linked. An administrator must
-verify ownership and set the profile's `anyam_id` before that member can use
-their existing posts. Account registration and password recovery are managed
-by Anyam.
+Social profiles store only social data and are linked to stable Anyam user IDs.
+Existing local accounts must all be linked to Anyam IDs before running the
+migration; it stops without changes if any account is unlinked. Back up the
+database before migrating because local passwords and email addresses are
+removed and rollback requires a backup. Account registration and password
+recovery are managed by Anyam. The SDK's `anyam_users` table is a read-only
+identity mirror, not an authentication or permissions table.
+
+Assign Anyam groups to grant `social.view` for reading or `social.manage` for
+posting and other interactions. The Admin group also grants `social.admin`,
+which is reserved for future administration features.
 
 The Dockerfile builds the app for Anyam using the `anyam/laravel-base:8.5`
 image. Configure persistent storage for profile photos when deploying, and

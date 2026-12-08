@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Comment;
 use App\Models\Post;
 use App\Models\Report;
-use App\Models\User;
+use App\Models\SocialProfile;
 use Illuminate\Http\Request;
 use RuntimeException;
 
@@ -16,7 +16,7 @@ class SocialController extends Controller
         $posts = Post::with([
             'user',
             'comments.user',
-            'likes' => fn ($query) => $query->whereKey($request->user()->getKey()),
+            'likes' => fn ($query) => $query->whereKey($request->attributes->get('socialProfile')->getKey()),
         ])->withCount(['likes', 'comments'])->latest()->paginate(20);
 
         return view('social.feed', compact('posts'));
@@ -28,29 +28,29 @@ class SocialController extends Controller
             'body' => ['required', 'string', 'max:500'],
         ]);
 
-        $request->user()->posts()->create($validated);
+        $request->attributes->get('socialProfile')->posts()->create($validated);
 
         return redirect()->route('feed')->with('status', 'Your post is live.');
     }
 
     public function destroyPost(Request $request, Post $post)
     {
-        abort_unless($post->user_id === $request->user()->id, 403);
+        abort_unless($post->user_id === $request->attributes->get('socialProfile')->id, 403);
         $post->delete();
 
         return redirect()->back()->with('status', 'Post deleted.');
     }
 
-    public function profile(Request $request, User $user)
+    public function profile(Request $request, SocialProfile $user)
     {
         $posts = $user->posts()->with([
             'user',
             'comments.user',
-            'likes' => fn ($query) => $query->whereKey($request->user()->getKey()),
+            'likes' => fn ($query) => $query->whereKey($request->attributes->get('socialProfile')->getKey()),
         ])->withCount(['likes', 'comments'])->latest()->paginate(10);
 
         $user->loadCount(['followers', 'following']);
-        $isFollowing = $request->user()->following()->whereKey($user->getKey())->exists();
+        $isFollowing = $request->attributes->get('socialProfile')->following()->whereKey($user->getKey())->exists();
 
         return view('social.profile', compact('user', 'posts', 'isFollowing'));
     }
@@ -63,7 +63,7 @@ class SocialController extends Controller
             'avatar' => ['nullable', 'image', 'max:2048'],
         ]);
 
-        $user = $request->user();
+        $user = $request->attributes->get('socialProfile');
         $user->name = $validated['name'];
         $user->bio = $validated['bio'] ?? null;
 
@@ -82,24 +82,25 @@ class SocialController extends Controller
         return redirect()->route('users.show', $user)->with('status', 'Profile updated.');
     }
 
-    public function follow(Request $request, User $user)
+    public function follow(Request $request, SocialProfile $user)
     {
-        abort_if($request->user()->is($user), 422, 'You cannot follow yourself.');
-        $request->user()->following()->syncWithoutDetaching([$user->id]);
+        $profile = $request->attributes->get('socialProfile');
+        abort_if($profile->is($user), 422, 'You cannot follow yourself.');
+        $profile->following()->syncWithoutDetaching([$user->id]);
 
         return redirect()->back()->with('status', 'You are now following '.$user->name.'.');
     }
 
-    public function unfollow(Request $request, User $user)
+    public function unfollow(Request $request, SocialProfile $user)
     {
-        $request->user()->following()->detach($user->id);
+        $request->attributes->get('socialProfile')->following()->detach($user->id);
 
         return redirect()->back()->with('status', 'You unfollowed '.$user->name.'.');
     }
 
     public function toggleLike(Request $request, Post $post)
     {
-        $post->likes()->toggle($request->user()->id);
+        $post->likes()->toggle($request->attributes->get('socialProfile')->id);
 
         return redirect()->back();
     }
@@ -111,7 +112,7 @@ class SocialController extends Controller
         ]);
 
         $post->comments()->create([
-            'user_id' => $request->user()->id,
+            'user_id' => $request->attributes->get('socialProfile')->id,
             'body' => $validated['body'],
         ]);
 
@@ -120,7 +121,7 @@ class SocialController extends Controller
 
     public function destroyComment(Request $request, Comment $comment)
     {
-        abort_unless($comment->user_id === $request->user()->id, 403);
+        abort_unless($comment->user_id === $request->attributes->get('socialProfile')->id, 403);
         $comment->delete();
 
         return redirect()->back()->with('status', 'Comment deleted.');
@@ -131,21 +132,21 @@ class SocialController extends Controller
         return $this->saveReport($request, $post);
     }
 
-    public function reportUser(Request $request, User $user)
+    public function reportUser(Request $request, SocialProfile $user)
     {
-        abort_if($request->user()->is($user), 422, 'You cannot report yourself.');
+        abort_if($request->attributes->get('socialProfile')->is($user), 422, 'You cannot report yourself.');
 
         return $this->saveReport($request, $user);
     }
 
-    private function saveReport(Request $request, Post|User $reportable)
+    private function saveReport(Request $request, Post|SocialProfile $reportable)
     {
         $validated = $request->validate([
             'reason' => ['required', 'string', 'min:5', 'max:500'],
         ]);
 
         Report::updateOrCreate([
-            'reporter_id' => $request->user()->id,
+            'reporter_id' => $request->attributes->get('socialProfile')->id,
             'reportable_type' => $reportable->getMorphClass(),
             'reportable_id' => $reportable->getKey(),
         ], [
