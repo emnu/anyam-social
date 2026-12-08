@@ -4,8 +4,52 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "cda2add6397422fb1a2eb5b9207f1575",
+    "content-hash": "0c774f8386e1ce01e0e89d9f98e42cec",
     "packages": [
+        {
+            "name": "anyam/laravel-sdk",
+            "version": "dev-main",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/emnu/anyam-laravel-sdk.git",
+                "reference": "18452de8041012f2fe28b7956f3160e78e602483"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/emnu/anyam-laravel-sdk/zipball/18452de8041012f2fe28b7956f3160e78e602483",
+                "reference": "18452de8041012f2fe28b7956f3160e78e602483",
+                "shasum": ""
+            },
+            "require": {
+                "illuminate/http": "^12.0 || ^13.0",
+                "illuminate/routing": "^12.0 || ^13.0",
+                "illuminate/support": "^12.0 || ^13.0",
+                "php": "^8.3"
+            },
+            "default-branch": true,
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Anyam\\Sdk\\AnyamServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Anyam\\Sdk\\": "src/"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "Anyam Enterprise Platform SDK for Laravel applications (OAuth2 PKCE SSO, RBAC, Dynamic Menus, Health & Signed Timers)",
+            "support": {
+                "source": "https://github.com/emnu/anyam-laravel-sdk/tree/main",
+                "issues": "https://github.com/emnu/anyam-laravel-sdk/issues"
+            },
+            "time": "2026-12-07T15:42:13+00:00"
+        },
         {
             "name": "brick/math",
             "version": "1.0.0",
@@ -8523,12 +8567,14 @@
     ],
     "aliases": [],
     "minimum-stability": "stable",
-    "stability-flags": {},
+    "stability-flags": {
+        "anyam/laravel-sdk": 20
+    },
     "prefer-stable": true,
     "prefer-lowest": false,
     "platform": {
         "php": "^8.3"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.11.0"
 }

@@ -7,6 +7,7 @@
     "license": "MIT",
     "require": {
         "php": "^8.3",
+        "anyam/laravel-sdk": "dev-main",
         "laravel/framework": "^13.17",
         "laravel/tinker": "^3.0"
     },
@@ -82,5 +83,10 @@
         }
     },
     "minimum-stability": "stable",
-    "prefer-stable": true
+    "prefer-stable": true,
+    "repositories": [{
+        "name": "anyam",
+        "type": "vcs",
+        "url": "https://github.com/emnu/anyam-laravel-sdk"
+    }]
 }

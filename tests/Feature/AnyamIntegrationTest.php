@@ -1,0 +1,140 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+class AnyamIntegrationTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_guests_are_redirected_to_anyam_sso(): void
+    {
+        $this->get(route('feed'))->assertRedirect(route('anyam.sso.redirect'));
+    }
+
+    public function test_legacy_local_session_does_not_authenticate_with_anyam(): void
+    {
+        $this->actingAs(User::factory()->create())->get(route('home'))->assertSee('Log in with Anyam');
+        $this->get(route('feed'))->assertRedirect(route('anyam.sso.redirect'));
+    }
+
+    public function test_anyam_user_can_create_a_post_with_a_local_profile(): void
+    {
+        $this->withSession(['anyam.sso.user' => [
+            'id' => 'anyam-user-1',
+            'name' => 'Anyam Member',
+            'email' => 'member@example.com',
+            'status' => 'active',
+        ]])->post(route('posts.store'), ['body' => 'Hello from Anyam'])
+            ->assertRedirect(route('feed'));
+
+        $this->assertDatabaseHas('users', ['anyam_id' => 'anyam-user-1', 'email' => 'member@example.com']);
+        $this->assertDatabaseHas('posts', [
+            'user_id' => User::where('anyam_id', 'anyam-user-1')->firstOrFail()->id,
+            'body' => 'Hello from Anyam',
+        ]);
+    }
+
+    public function test_sdk_callback_authenticates_and_opens_the_feed(): void
+    {
+        config([
+            'anyam.internal_url' => 'https://anyam.test',
+            'anyam.client_id' => 'social-client',
+            'anyam.redirect_uri' => 'https://social.test/auth/anyam/callback',
+        ]);
+        Http::fake([
+            'https://anyam.test/oauth/token' => Http::response(['access_token' => 'test-token']),
+            'https://anyam.test/api/v1/sso/userinfo*' => Http::response([
+                'sub' => 'anyam-oauth-user',
+                'name' => 'OAuth Member',
+                'email' => 'oauth@example.com',
+                'status' => 'active',
+            ]),
+        ]);
+
+        $this->withSession([
+            'anyam.oauth.states' => ['test-state' => ['verifier' => 'test-verifier', 'expires_at' => time() + 600]],
+            'anyam.intended' => route('feed'),
+        ])->get(route('anyam.sso.callback', ['state' => 'test-state', 'code' => 'test-code']))
+            ->assertRedirect(route('feed'));
+
+        $this->get(route('feed'))->assertOk()->assertSee('Your community feed');
+        $this->assertDatabaseHas('users', ['anyam_id' => 'anyam-oauth-user']);
+    }
+
+    public function test_existing_local_account_is_not_automatically_linked_by_email(): void
+    {
+        User::factory()->create(['email' => 'member@example.com']);
+
+        $this->withSession(['anyam.sso.user' => [
+            'id' => 'anyam-user-2',
+            'name' => 'Anyam Member',
+            'email' => 'member@example.com',
+            'status' => 'active',
+        ]])->get(route('feed'))->assertStatus(409);
+
+        $this->assertDatabaseMissing('users', ['anyam_id' => 'anyam-user-2']);
+    }
+
+    public function test_an_existing_social_profile_is_found_by_anyam_id(): void
+    {
+        $member = User::factory()->create(['anyam_id' => 'anyam-user-3']);
+
+        $this->withSession(['anyam.sso.user' => [
+            'id' => 'anyam-user-3',
+            'name' => 'Updated Anyam Name',
+            'email' => 'new-email@example.com',
+            'status' => 'active',
+        ]])->post(route('posts.store'), ['body' => 'A post from an existing profile'])
+            ->assertRedirect(route('feed'));
+
+        $this->assertDatabaseHas('posts', ['user_id' => $member->id, 'body' => 'A post from an existing profile']);
+        $this->assertDatabaseCount('users', 1);
+    }
+
+    public function test_inactive_anyam_users_cannot_access_the_feed(): void
+    {
+        $this->withSession(['anyam.sso.user' => [
+            'id' => 'anyam-user-4',
+            'name' => 'Inactive Member',
+            'email' => 'inactive@example.com',
+            'status' => 'inactive',
+        ]])->get(route('feed'))->assertForbidden();
+    }
+
+    public function test_anyam_user_without_an_email_cannot_create_a_profile(): void
+    {
+        $this->withSession(['anyam.sso.user' => [
+            'id' => 'anyam-user-6',
+            'name' => 'Anyam Member',
+            'email' => '',
+            'status' => 'active',
+        ]])->get(route('feed'))->assertUnprocessable();
+    }
+
+    public function test_sdk_logout_returns_to_welcome_page(): void
+    {
+        $this->withSession(['anyam.sso.user' => [
+            'id' => 'anyam-user-5',
+            'name' => 'Anyam Member',
+            'email' => 'member@example.com',
+            'status' => 'active',
+        ]])->post(route('anyam.sso.logout'))->assertRedirect(route('home'));
+
+        $this->get(route('feed'))->assertRedirect(route('anyam.sso.redirect'));
+    }
+
+    public function test_sdk_health_endpoint_identifies_the_app(): void
+    {
+        $this->get('/_anyam/health')->assertOk()->assertJsonPath('app', 'social');
+    }
+
+    public function test_sdk_diagnostics_requires_a_platform_signature(): void
+    {
+        $this->get('/_anyam/diagnostics')->assertUnauthorized();
+    }
+}

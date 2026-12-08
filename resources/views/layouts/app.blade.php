@@ -50,19 +50,18 @@
 <body>
     <header class="topbar">
         <div class="topbar-inner">
-            <a class="brand" href="{{ auth()->check() ? route('feed') : route('home') }}">anyam social</a>
+            <a class="brand" href="{{ route('home') }}">anyam social</a>
             <nav class="nav">
-                @auth
+                @if (app(\Anyam\Sdk\AnyamManager::class)->check() && auth()->check())
                     <a href="{{ route('feed') }}">Feed</a>
                     <a href="{{ route('users.show', auth()->user()) }}">Profile</a>
-                    <form method="POST" action="{{ route('logout') }}">
+                    <form method="POST" action="{{ route('anyam.sso.logout') }}">
                         @csrf
                         <button class="secondary" type="submit">Log out</button>
                     </form>
                 @else
-                    <a href="{{ route('login') }}">Log in</a>
-                    <a class="button" href="{{ route('register') }}">Join</a>
-                @endauth
+                    <a class="button" href="{{ route('anyam.sso.redirect') }}">Log in with Anyam</a>
+                @endif
             </nav>
         </div>
     </header>

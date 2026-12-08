@@ -1,27 +1,15 @@
 <?php
 
-use App\Http\Controllers\AuthController;
+use Anyam\Sdk\AnyamManager;
 use App\Http\Controllers\SocialController;
+use App\Http\Middleware\UseSocialProfile;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', fn () => auth()->check() ? redirect()->route('feed') : view('social.welcome'))->name('home');
+Route::get('/', fn (AnyamManager $anyam) => $anyam->check()
+    ? redirect()->route('feed')
+    : view('social.welcome'))->name('home');
 
-Route::middleware('guest')->group(function () {
-    Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1')->name('login.store');
-    Route::get('/register', [AuthController::class, 'showRegistration'])->name('register');
-    Route::post('/register', [AuthController::class, 'register'])
-        ->middleware('throttle:10,1')->name('register.store');
-    Route::get('/forgot-password', [AuthController::class, 'showForgotPassword'])->name('password.request');
-    Route::post('/forgot-password', [AuthController::class, 'sendPasswordResetLink'])
-        ->middleware('throttle:5,1')->name('password.email');
-    Route::get('/reset-password/{token}', [AuthController::class, 'showResetPassword'])->name('password.reset');
-    Route::post('/reset-password', [AuthController::class, 'resetPassword'])
-        ->middleware('throttle:5,1')->name('password.store');
-});
-
-Route::middleware('auth')->group(function () {
-    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+Route::middleware(['anyam.auth', UseSocialProfile::class])->group(function () {
     Route::get('/feed', [SocialController::class, 'feed'])->name('feed');
     Route::get('/users/{user}', [SocialController::class, 'profile'])->name('users.show');
     Route::put('/profile', [SocialController::class, 'updateProfile'])->name('profile.update');
