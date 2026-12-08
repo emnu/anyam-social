@@ -7,6 +7,11 @@ use Tests\TestCase;
 
 class ExampleTest extends TestCase
 {
+    public function test_anyam_health_endpoint_is_available(): void
+    {
+        $this->get('/_anyam/health')->assertOk();
+    }
+
     /**
      * A basic test example.
      */

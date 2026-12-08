@@ -3,7 +3,7 @@
   "app": "social",
   "name": "Social",
   "runtime": "laravel",
-  "health_check": "/up",
+  "health_check": "/_anyam/health",
   "permissions": [],
   "menus": [
     {
