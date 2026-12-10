@@ -19,6 +19,7 @@ Route::middleware(['anyam.auth', 'anyam.permission:social.view', UseSocialProfil
         Route::delete('/users/{user}/follow', [SocialController::class, 'unfollow'])->name('users.unfollow');
         Route::post('/users/{user}/report', [SocialController::class, 'reportUser'])->name('users.report');
         Route::post('/posts', [SocialController::class, 'storePost'])->name('posts.store');
+        Route::put('/posts/{post}', [SocialController::class, 'updatePost'])->name('posts.update');
         Route::delete('/posts/{post}', [SocialController::class, 'destroyPost'])->name('posts.destroy');
         Route::post('/posts/{post}/like', [SocialController::class, 'toggleLike'])->name('posts.like');
         Route::post('/posts/{post}/comments', [SocialController::class, 'storeComment'])->name('comments.store');
