@@ -12,12 +12,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/emnu/anyam-laravel-sdk.git",
-                "reference": "18452de8041012f2fe28b7956f3160e78e602483"
+                "reference": "f43dffd11b53bae3c237a17bf9e35899094f6f95"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/emnu/anyam-laravel-sdk/zipball/18452de8041012f2fe28b7956f3160e78e602483",
-                "reference": "18452de8041012f2fe28b7956f3160e78e602483",
+                "url": "https://api.github.com/repos/emnu/anyam-laravel-sdk/zipball/f43dffd11b53bae3c237a17bf9e35899094f6f95",
+                "reference": "f43dffd11b53bae3c237a17bf9e35899094f6f95",
                 "shasum": ""
             },
             "require": {
@@ -48,7 +48,7 @@
                 "source": "https://github.com/emnu/anyam-laravel-sdk/tree/main",
                 "issues": "https://github.com/emnu/anyam-laravel-sdk/issues"
             },
-            "time": "2026-12-07T15:42:13+00:00"
+            "time": "2026-12-17T05:50:11+00:00"
         },
         {
             "name": "brick/math",
@@ -8576,5 +8576,5 @@
         "php": "^8.3"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.11.0"
+    "plugin-api-version": "2.6.0"
 }

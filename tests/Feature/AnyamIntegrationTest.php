@@ -112,6 +112,9 @@ class AnyamIntegrationTest extends TestCase
             'anyam.internal_url' => 'https://anyam.test',
             'anyam.client_id' => 'social-client',
             'anyam.redirect_uri' => 'https://social.test/auth/anyam/callback',
+            'anyam.app_slug' => 'social',
+            'anyam.environment' => 'dev',
+            'anyam.signing_secret' => 'test-signing-secret',
         ]);
         Http::fake([
             'https://anyam.test/oauth/token' => Http::response(['access_token' => 'test-token']),
@@ -129,6 +132,17 @@ class AnyamIntegrationTest extends TestCase
             'anyam.intended' => route('feed'),
         ])->get(route('anyam.sso.callback', ['state' => 'test-state', 'code' => 'test-code']))
             ->assertRedirect(route('feed'));
+
+        Http::assertSent(function ($request) {
+            $timestamp = $request->header('X-Anyam-Timestamp')[0] ?? '';
+
+            return str_starts_with($request->url(), 'https://anyam.test/api/v1/sso/userinfo')
+                && $timestamp !== ''
+                && $request->hasHeader(
+                    'X-Anyam-Signature',
+                    hash_hmac('sha256', $timestamp.'.social.dev', 'test-signing-secret'),
+                );
+        });
 
         $this->get(route('feed'))->assertOk()->assertSee('Your community feed');
         $this->assertDatabaseHas('social_profiles', ['anyam_id' => 'anyam-oauth-user']);
