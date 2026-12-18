@@ -2,14 +2,33 @@
     <div class="post-head">
         <div>
             <a href="{{ route('users.show', $post->user) }}"><strong>{{ $post->user->name }}</strong></a>
-            <div class="muted">{{ $post->created_at->diffForHumans() }}</div>
+            <div class="muted">
+                {{ $post->created_at->diffForHumans() }}
+                @if ($post->updated_at->gt($post->created_at))
+                    · edited
+                @endif
+            </div>
         </div>
         @if ($socialProfile->id === $post->user_id && auth()->user()->can('social.manage'))
-            <form method="POST" action="{{ route('posts.destroy', $post) }}">
-                @csrf
-                @method('DELETE')
-                <button class="danger" type="submit">Delete</button>
-            </form>
+            <div class="inline" style="align-items: flex-start">
+                <details style="margin-top: 0">
+                    <summary>Edit</summary>
+                    <form method="POST" action="{{ route('posts.update', $post) }}" style="margin-top: 8px; min-width: 240px">
+                        @csrf
+                        @method('PUT')
+                        <div class="field" style="margin: 0 0 8px">
+                            <label for="edit-post-{{ $post->id }}">Edit post</label>
+                            <textarea id="edit-post-{{ $post->id }}" name="body" maxlength="500" required>{{ $post->body }}</textarea>
+                        </div>
+                        <button type="submit">Save</button>
+                    </form>
+                </details>
+                <form method="POST" action="{{ route('posts.destroy', $post) }}">
+                    @csrf
+                    @method('DELETE')
+                    <button class="danger" type="submit">Delete</button>
+                </form>
+            </div>
         @elseif ($socialProfile->id !== $post->user_id && auth()->user()->can('social.manage'))
             <details>
                 <summary>Report</summary>

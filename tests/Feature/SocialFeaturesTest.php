@@ -85,6 +85,50 @@ class SocialFeaturesTest extends TestCase
         Storage::disk('public')->assertExists($member->avatar_path);
     }
 
+    public function test_members_can_edit_their_own_post_only(): void
+    {
+        $member = SocialProfile::factory()->create();
+        $other = SocialProfile::factory()->create();
+        $ownPost = Post::create(['user_id' => $member->id, 'body' => 'Original thought']);
+        $otherPost = Post::create(['user_id' => $other->id, 'body' => 'Someone else post']);
+
+        $this->signInWithAnyam($member);
+        $this->put(route('posts.update', $ownPost), ['body' => 'Updated thought'])->assertRedirect();
+        $this->put(route('posts.update', $otherPost), ['body' => 'Hacked'])->assertForbidden();
+
+        $this->assertDatabaseHas('posts', ['id' => $ownPost->id, 'body' => 'Updated thought']);
+        $this->assertDatabaseHas('posts', ['id' => $otherPost->id, 'body' => 'Someone else post']);
+    }
+
+    public function test_feed_can_be_filtered_by_following_and_searched(): void
+    {
+        $member = SocialProfile::factory()->create(['name' => 'Current User']);
+        $followed = SocialProfile::factory()->create(['name' => 'Alice Creator']);
+        $stranger = SocialProfile::factory()->create(['name' => 'Bob Stranger']);
+
+        $member->following()->attach($followed->id);
+
+        Post::create(['user_id' => $followed->id, 'body' => 'Laravel tips and tricks']);
+        Post::create(['user_id' => $stranger->id, 'body' => 'Unrelated gardening note']);
+
+        $this->signInWithAnyam($member);
+
+        $this->get(route('feed', ['filter' => 'following']))
+            ->assertOk()
+            ->assertSee('Laravel tips and tricks')
+            ->assertDontSee('Unrelated gardening note');
+
+        $this->get(route('feed', ['q' => 'gardening']))
+            ->assertOk()
+            ->assertSee('Unrelated gardening note')
+            ->assertDontSee('Laravel tips and tricks');
+
+        $this->get(route('feed', ['q' => 'Alice']))
+            ->assertOk()
+            ->assertSee('Laravel tips and tricks')
+            ->assertDontSee('Unrelated gardening note');
+    }
+
     private function signInWithAnyam(SocialProfile $user): void
     {
         $this->withSession(['anyam.sso.user' => [

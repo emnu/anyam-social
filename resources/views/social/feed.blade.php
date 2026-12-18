@@ -21,12 +21,31 @@
         @endcan
     </section>
 
+    <section class="card" style="padding: 14px 18px">
+        <div class="post-head" style="flex-wrap: wrap">
+            <div class="inline">
+                <a class="button {{ $filter === 'all' ? '' : 'secondary' }}" href="{{ route('feed', array_filter(['q' => $search])) }}">All posts</a>
+                <a class="button {{ $filter === 'following' ? '' : 'secondary' }}" href="{{ route('feed', array_filter(['filter' => 'following', 'q' => $search])) }}">Following</a>
+            </div>
+            <form method="GET" action="{{ route('feed') }}" class="inline" style="flex: 1; justify-content: flex-end; min-width: 220px">
+                @if ($filter === 'following')
+                    <input type="hidden" name="filter" value="following">
+                @endif
+                <input aria-label="Search posts" name="q" value="{{ $search }}" placeholder="Search posts or people…" style="flex: 1; max-width: 260px; padding: 8px 11px; border: 1px solid #d5dfd6; border-radius: 10px; background: #fbfcfb">
+                <button type="submit">Search</button>
+                @if ($search !== '' || $filter === 'following')
+                    <a class="button secondary" href="{{ route('feed') }}">Clear</a>
+                @endif
+            </form>
+        </div>
+    </section>
+
     @forelse ($posts as $post)
         @include('social.post', ['post' => $post])
     @empty
         <section class="card">
-            <h2>It’s quiet here</h2>
-            <p class="muted">Be the first to share something with your community.</p>
+            <h2>{{ $search !== '' || $filter === 'following' ? 'No matching posts' : 'It’s quiet here' }}</h2>
+            <p class="muted">{{ $search !== '' || $filter === 'following' ? 'Try another search or switch back to all posts.' : 'Be the first to share something with your community.' }}</p>
         </section>
     @endforelse
 

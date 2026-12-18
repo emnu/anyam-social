@@ -13,13 +13,29 @@ class SocialController extends Controller
 {
     public function feed(Request $request)
     {
+        $profile = $request->attributes->get('socialProfile');
+        $filter = $request->string('filter')->toString() === 'following' ? 'following' : 'all';
+        $search = trim($request->string('q')->toString());
+
         $posts = Post::with([
             'user',
             'comments.user',
-            'likes' => fn ($query) => $query->whereKey($request->attributes->get('socialProfile')->getKey()),
-        ])->withCount(['likes', 'comments'])->latest()->paginate(20);
+            'likes' => fn ($query) => $query->whereKey($profile->getKey()),
+        ])
+            ->withCount(['likes', 'comments'])
+            ->when($filter === 'following', fn ($query) => $query->whereIn(
+                'user_id',
+                $profile->following()->select('social_profiles.id')
+            ))
+            ->when($search !== '', fn ($query) => $query->where(function ($q) use ($search) {
+                $q->where('body', 'like', '%'.$search.'%')
+                    ->orWhereHas('user', fn ($uq) => $uq->where('name', 'like', '%'.$search.'%'));
+            }))
+            ->latest()
+            ->paginate(20)
+            ->withQueryString();
 
-        return view('social.feed', compact('posts'));
+        return view('social.feed', compact('posts', 'filter', 'search'));
     }
 
     public function storePost(Request $request)
@@ -31,6 +47,19 @@ class SocialController extends Controller
         $request->attributes->get('socialProfile')->posts()->create($validated);
 
         return redirect()->route('feed')->with('status', 'Your post is live.');
+    }
+
+    public function updatePost(Request $request, Post $post)
+    {
+        abort_unless($post->user_id === $request->attributes->get('socialProfile')->id, 403);
+
+        $validated = $request->validate([
+            'body' => ['required', 'string', 'max:500'],
+        ]);
+
+        $post->update($validated);
+
+        return redirect()->back()->with('status', 'Post updated.');
     }
 
     public function destroyPost(Request $request, Post $post)
